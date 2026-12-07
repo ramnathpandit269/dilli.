@@ -1,0 +1,9 @@
+{
+  "appId": "com.dilli",
+  "appName": "dilli",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}
