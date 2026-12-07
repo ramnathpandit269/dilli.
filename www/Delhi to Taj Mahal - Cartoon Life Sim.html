@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>दिल्ली से ताजमहल - फ़िल्मी दुनिया 3D-Style Cartoon Sim</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e0f2fe;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Top HUD Bar - Clean Light Glassmorphism */
+    #hudTop {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill.money {
+      color: #15803d;
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+
+    .pill.energy {
+      color: #b45309;
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+
+    .pill.zone {
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+      background: #eff6ff;
+    }
+
+    .btn-mini {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+      transition: transform 0.1s;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.94);
+    }
+
+    .btn-mini.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    /* Quick Teleport Bar */
+    #teleportBar {
+      position: fixed;
+      top: 56px;
+      left: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 19;
+      flex-wrap: wrap;
+    }
+
+    /* Toast / Dialogue Banner */
+    #dialogueToast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #2563eb;
+      border-radius: 16px;
+      padding: 10px 16px;
+      max-width: 90vw;
+      width: max-content;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #dialogueToast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(4px);
+    }
+
+    /* Bottom Mobile Controls */
+    #controlsLayer {
+      position: fixed;
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Virtual Joystick */
+    #joystickBase {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      border: 2.5px solid rgba(37, 99, 235, 0.55);
+      position: relative;
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+      backdrop-filter: blur(4px);
+    }
+
+    #joystickStick {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 3px solid #ffffff;
+      position: absolute;
+      top: 31px;
+      left: 31px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    /* Action Buttons */
+    #actionButtons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .act-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      border: 2.5px solid #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+      transition: transform 0.08s;
+    }
+
+    .act-btn:active {
+      transform: scale(0.91);
+    }
+
+    .act-btn span.ico {
+      font-size: 20px;
+    }
+
+    #btnWork {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      grid-column: span 2;
+      width: 138px;
+      height: 54px;
+      flex-direction: row;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    #btnJump {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+    }
+
+    #btnDance {
+      background: linear-gradient(135deg, #ea580c, #c2410c);
+    }
+
+    /* Modal / Shop & Export Menu */
+    #menuModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    #menuModal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid #e2e8f0;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 10px;
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      color: #0f172a;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .shop-item {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .shop-item h4 {
+      font-size: 14px;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .shop-item p {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .buy-btn {
+      width: 100%;
+      padding: 8px;
+      border-radius: 12px;
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .buy-btn.owned {
+      background: #16a34a;
+    }
+
+    .export-box {
+      background: #eff6ff;
+      border: 1.5px dashed #3b82f6;
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .export-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top HUD -->
+  <div id="hudTop">
+    <div class="hud-group">
+      <div class="pill money">₹ <span id="moneyVal">500</span></div>
+      <div class="pill energy">⚡ <span id="energyVal">100</span>%</div>
+      <div class="pill zone">📍 <span id="zoneVal">नई दिल्ली - इंडिया गेट</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="btn-mini active" id="btnSound">🔊 आवाज़</button>
+      <button class="btn-mini" id="btnLang">हिंदी / EN</button>
+      <button class="btn-mini" id="btnShop">🛍️ दुकान / APK</button>
+    </div>
+  </div>
+
+  <!-- Quick Zone Fast Travel -->
+  <div id="teleportBar">
+    <button class="btn-mini" onclick="teleportTo(650)">🏛️ इंडिया गेट (दिल्ली)</button>
+    <button class="btn-mini" onclick="teleportTo(2150)">🏰 लाल क़िला बाज़ार</button>
+    <button class="btn-mini" onclick="teleportTo(3850)">🕌 ताजमहल (आगरा)</button>
+  </div>
+
+  <!-- Live Dialogue / Action Toast -->
+  <div id="dialogueToast">नमस्ते अक्षय! फ़िल्मी दुनिया में स्वागत है!</div>
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Mobile Touch Controls -->
+  <div id="controlsLayer">
+    <div id="joystickBase">
+      <div id="joystickStick"></div>
+    </div>
+
+    <div id="actionButtons">
+      <button class="act-btn" id="btnWork">
+        <span class="ico">💼</span>
+        <span id="workLabel">काम / बात करें</span>
+      </button>
+      <button class="act-btn" id="btnJump">
+        <span class="ico">⬆️</span>
+        <span id="jumpLabel">कूदें</span>
+      </button>
+      <button class="act-btn" id="btnDance">
+        <span class="ico">🕺</span>
+        <span id="danceLabel">डांस</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shop, Outfits & Single-File APK Export Modal -->
+  <div id="menuModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">🛍️ बाज़ार, स्टाइल और APK एक्सपोर्ट</h2>
+        <button class="btn-mini" onclick="toggleModal(false)">✖ बंद करें</button>
+      </div>
+
+      <div class="shop-grid">
+        <div class="shop-item">
+          <h4>☕ गरमा-गरम चाय-समोसा</h4>
+          <p>+40% एनर्जी तुरंत बढ़ाएँ</p>
+          <button class="buy-btn" onclick="buyFood(50, 40, 'चाय-समोसा खाकर मज़ा आ गया! +40% एनर्जी')">₹50 में खाएँ</button>
+        </div>
+        <div class="shop-item">
+          <h4>🍛 शाही दिल्ली थाली</h4>
+          <p>100% फुल एनर्जी करें</p>
+          <button class="buy-btn" onclick="buyFood(120, 100, 'वाह! शाही थाली से फुल एनर्जी आ गई!')">₹120 में खाएँ</button>
+        </div>
+        <div class="shop-item">
+          <h4>🧥 फ़िल्मी हीरो जैकेट</h4>
+          <p>रॉयल रेड जैकेट व चश्मा</p>
+          <button class="buy-btn" id="outfitHeroBtn" onclick="buyOutfit('hero', 300)">₹300 / पहनें</button>
+        </div>
+        <div class="shop-item">
+          <h4>👑 नवाबी शाही कुर्ता</h4>
+          <p>गोल्डन कुर्ता और पगड़ी</p>
+          <button class="buy-btn" id="outfitRoyalBtn" onclick="buyOutfit('royal', 600)">₹600 / पहनें</button>
+        </div>
+      </div>
+
+      <div class="export-box">
+        <strong style="font-size:13px; color:#1e3a8a;">📱 सीधे GitHub / Akshay 1-Click Studio में टेस्ट करें</strong>
+        <p style="font-size:11px; color:#475569; margin-top:4px;">
+          इस पूरे गेम की सिंगल <code>index.html</code> फ़ाइल फोन में डाउनलोड करें और अपने बिल्डर ऐप में अपलोड करके तुरंत APK बनाएं।
+        </p>
+        <button class="export-btn" onclick="downloadSingleHtml()">⬇️ index.html डाउनलोड करें</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. GAME STATE & PERSISTENCE
+    // ==========================================
+    const WORLD_WIDTH = 4800;
+    const GROUND_RATIO = 0.78;
+
+    let lang = localStorage.getItem('filmi_lang') || 'hi';
+    let soundEnabled = true;
+
+    let state = JSON.parse(localStorage.getItem('filmi_city_save') || 'null') || {
+      money: 500,
+      energy: 100,
+      outfit: 'casual',
+      ownedOutfits: ['casual'],
+      tasksDone: 0
+    };
+
+    function saveGame() {
+      localStorage.setItem('filmi_city_save', JSON.stringify(state));
+      updateHUD();
+    }
+
+    // ==========================================
+    // 2. AUDIO ENGINE (WEB AUDIO + HINDI VOICE)
+    // ==========================================
+    let audioCtx = null;
+    let musicInterval = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.15, vol = 0.12, slideTo = null) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playCoinSound() {
+      playTone(880, 'triangle', 0.12, 0.16);
+      setTimeout(() => playTone(1320, 'triangle', 0.22, 0.16), 90);
+    }
+
+    function playJumpSound() {
+      playTone(240, 'sine', 0.22, 0.14, 580);
+    }
+
+    function playStepSound() {
+      playTone(130, 'triangle', 0.05, 0.04, 90);
+    }
+
+    // Gentle Indian Raga Ambient Pluck Loop
+    function startAmbientMusic() {
+      if (musicInterval) clearInterval(musicInterval);
+      const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00];
+      let idx = 0;
+      musicInterval = setInterval(() => {
+        if (!soundEnabled || document.hidden) return;
+        if (audioCtx && audioCtx.state === 'running') {
+          playTone(notes[idx % notes.length], 'sine', 0.45, 0.035);
+          idx++;
+        }
+      }, 950);
+    }
+
+    function speakHindi(text) {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+        utter.rate = 1.02;
+        utter.pitch = 1.08;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      initAudio();
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('btnSound');
+      btn.textContent = soundEnabled ? (lang === 'hi' ? '🔊 आवाज़' : '🔊 Sound') : (lang === 'hi' ? '🔇 म्यूट' : '🔇 Muted');
+      btn.classList.toggle('active', soundEnabled);
+      if (soundEnabled) {
+        startAmbientMusic();
+        playCoinSound();
+      }
+    });
+
+    // ==========================================
+    // 3. BILINGUAL UI & TOAST SYSTEM
+    // ==========================================
+    let toastTimer = null;
+    function showToast(hiText, enText, speak = true) {
+      const msg = lang === 'hi' ? hiText : (enText || hiText);
+      const el = document.getElementById('dialogueToast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+      if (speak) speakHindi(msg);
+    }
+
+    document.getElementById('btnLang').addEventListener('click', () => {
+      lang = lang === 'hi' ? 'en' : 'hi';
+      localStorage.setItem('filmi_lang', lang);
+      updateHUD();
+      showToast('भाषा हिंदी में बदल दी गई है!', 'Language switched to English!');
+    });
+
+    document.getElementById('btnShop').addEventListener('click', () => {
+      initAudio();
+      toggleModal(true);
+    });
+
+    function toggleModal(open) {
+      document.getElementById('menuModal').classList.toggle('open', open);
+      updateShopButtons();
+    }
+
+    function updateShopButtons() {
+      const heroBtn = document.getElementById('outfitHeroBtn');
+      const royalBtn = document.getElementById('outfitRoyalBtn');
+      if (state.ownedOutfits.includes('hero')) {
+        heroBtn.textContent = state.outfit === 'hero' ? '✓ पहना हुआ' : 'पहनें (Owned)';
+        heroBtn.classList.add('owned');
+      }
+      if (state.ownedOutfits.includes('royal')) {
+        royalBtn.textContent = state.outfit === 'royal' ? '✓ पहना हुआ' : 'पहनें (Owned)';
+        royalBtn.classList.add('owned');
+      }
+    }
+
+    function buyFood(cost, energyGain, msg) {
+      if (state.money < cost) {
+        showToast('पैसे कम हैं! पहले काम करके ₹ कमाएँ।', 'Not enough ₹! Work first to earn money.');
+        return;
+      }
+      state.money -= cost;
+      state.energy = Math.min(100, state.energy + energyGain);
+      playCoinSound();
+      saveGame();
+      showToast(msg, 'Yummy! Energy restored!');
+    }
+
+    function buyOutfit(type, cost) {
+      if (state.ownedOutfits.includes(type)) {
+        state.outfit = type;
+        saveGame();
+        updateShopButtons();
+        showToast('नया स्टाइल पहन लिया! एकदम हीरो लग रहे हो!', 'New outfit equipped! Looking like a star!');
+        return;
+      }
+      if (state.money < cost) {
+        showToast('इस ड्रेस के लिए पर्याप्त रुपये नहीं हैं!', 'Not enough money for this outfit!');
+        return;
+      }
+      state.money -= cost;
+      state.ownedOutfits.push(type);
+      state.outfit = type;
+      playCoinSound();
+      saveGame();
+      updateShopButtons();
+      showToast('नया शाही आउटफिट खरीदा और पहन लिया!', 'Purchased and equipped new outfit!');
+    }
+
+    function downloadSingleHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('index.html डाउनलोड हो गई! अब इसे APK बिल्डर में डालें।', 'index.html downloaded! Upload it to your APK builder.');
+    }
+
+    // ==========================================
+    // 4. WORLD ZONES, WORK STATIONS & 18 CARTOON NPCs
+    // ==========================================
+    const player = {
+      x: 650,
+      y: 0,
+      vy: 0,
+      vx: 0,
+      dir: 1,
+      walkCycle: 0,
+      isJumping: false,
+      danceTimer: 0,
+      blinkTimer: 0,
+      name: 'अक्षय (Hero)'
+    };
+
+    const stations = [
+      {
+        id: 'indiagate_photo',
+        x: 680,
+        icon: '📸',
+        titleHi: 'इंडिया गेट फोटो पॉइंट',
+        titleEn: 'India Gate Photo Spot',
+        reward: 250,
+        energyCost: 10,
+        msgHi: 'इंडिया गेट पर टूरिस्ट की फ़ोटो खींची! +₹250 कमाए!',
+        msgEn: 'Clicked tourist photos at India Gate! Earned +₹250!'
+      },
+      {
+        id: 'chai_stall',
+        x: 1750,
+        icon: '☕',
+        titleHi: 'राजू की चाय टपरी (काम)',
+        titleEn: 'Raju Chai Stall (Work)',
+        reward: 200,
+        energyCost: 12,
+        msgHi: 'बाज़ार में गरमा-गरम चाय बेचने में मदद की! +₹200 कमाए!',
+        msgEn: 'Helped serve hot tea at the bazaar! Earned +₹200!'
+      },
+      {
+        id: 'app_studio',
+        x: 2450,
+        icon: '💻',
+        titleHi: 'अक्षय AI & ऐप स्टूडियो',
+        titleEn: 'Akshay AI & App Studio',
+        reward: 500,
+        energyCost: 18,
+        msgHi: '1-क्लिक ऐप और कोडिंग प्रोजेक्ट पूरा किया! +₹500 कमाए!',
+        msgEn: 'Completed 1-Click App & coding task! Earned +₹500!'
+      },
+      {
+        id: 'taj_guide',
+        x: 3920,
+        icon: '🕌',
+        titleHi: 'ताजमहल शाही गाइड ड्यूटी',
+        titleEn: 'Taj Mahal Royal Tour Guide',
+        reward: 400,
+        energyCost: 15,
+        msgHi: 'ताजमहल का शाही इतिहास सुनाकर +₹400 कमाए!',
+        msgEn: 'Guided tourists at Taj Mahal and earned +₹400!'
+      }
+    ];
+
+    // 18 Distinct Cartoon Human NPCs across Delhi, Market & Agra Taj Mahal
+    const npcConfigs = [
+      { name: 'राजू चायवाला', role: 'chaiwala', x: 1700, minX: 1620, maxX: 1850, skin: '#d99b66', shirt: '#f59e0b', pants: '#334155', headGear: 'cap', lineHi: 'अदरक वाली कड़क चाय पी लो भाई!', lineEn: 'Have some hot ginger tea!' },
+      { name: 'प्रिया (टूरिस्ट)', role: 'tourist', x: 520, minX: 380, maxX: 820, skin: '#f1c27d', shirt: '#ec4899', pants: '#1e293b', headGear: 'hair_long', lineHi: 'वाह! इंडिया गेट कितना शानदार लग रहा है!', lineEn: 'Wow! India Gate looks magnificent!' },
+      { name: 'इंस्पेक्टर सिंह', role: 'police', x: 960, minX: 850, maxX: 1180, skin: '#c68642', shirt: '#b45309', pants: '#92400e', headGear: 'turban', lineHi: 'दिल्ली शहर में सुरक्षा और शांति बनी रहे!', lineEn: 'Keep Delhi safe and clean!' },
+      { name: 'कबीर फ़ोटोग्राफ़र', role: 'photo', x: 740, minX: 600, maxX: 900, skin: '#e0ac69', shirt: '#0284c7', pants: '#0f172a', headGear: 'cap', lineHi: 'एक फ़िल्मी पोज़ दो, बढ़िया फोटो खींचता हूँ!', lineEn: 'Give a filmy pose for a great photo!' },
+      { name: 'नेहा (स्टूडेंट)', role: 'student', x: 1280, minX: 1120, maxX: 1460, skin: '#f1c27d', shirt: '#8b5cf6', pants: '#312e81', headGear: 'hair_long', lineHi: 'हम भी अपना खुद का मोबाइल ऐप बनाएंगे!', lineEn: 'We will also build our own mobile app!' },
+      { name: 'चाचा चौधरी (बुज़ुर्ग)', role: 'elder', x: 1520, minX: 1400, maxX: 1660, skin: '#d99b66', shirt: '#f8fafc', pants: '#cbd5e1', headGear: 'turban', lineHi: 'मेहनत करो बेटा, एक दिन बड़ा नाम होगा!', lineEn: 'Work hard son, you will make a big name!' },
+      { name: 'सेठ करोड़ीमल', role: 'shopkeeper', x: 2020, minX: 1920, maxX: 2180, skin: '#e0ac69', shirt: '#16a34a', pants: '#14532d', headGear: 'cap', lineHi: 'बाज़ार में सब ताज़ा माल आया है!', lineEn: 'Fresh goods have arrived in the bazaar!' },
+      { name: 'रोहन (कोडर)', role: 'coder', x: 2420, minX: 2300, maxX: 2620, skin: '#f1c27d', shirt: '#2563eb', pants: '#1e293b', headGear: 'hair_spiky', lineHi: 'AI और GitHub से काम चुटकियों में हो जाता है!', lineEn: 'AI and GitHub make coding super fast!' },
+      { name: 'सिमरन (डांसर)', role: 'dancer', x: 2780, minX: 2640, maxX: 2980, skin: '#f1c27d', shirt: '#e11d48', pants: '#881337', headGear: 'hair_long', lineHi: 'चलो थोड़ा भांगड़ा और फ़िल्मी डांस करें!', lineEn: 'Let us do some filmy dance!' },
+      { name: 'मुन्ना आइसक्रीमवाला', role: 'vendor', x: 3080, minX: 2950, maxX: 3250, skin: '#c68642', shirt: '#06b6d4', pants: '#164e63', headGear: 'cap', lineHi: 'ठंडी-ठंडी मलाई कुल्फ़ी खा लो!', lineEn: 'Eat chilled malai kulfi!' },
+      { name: 'उस्ताद बिस्मिल्लाह (संगीतकार)', role: 'musician', x: 3380, minX: 3260, maxX: 3540, skin: '#d99b66', shirt: '#7c3aed', pants: '#4c1d95', headGear: 'turban', lineHi: 'आगरा की हवाओं में संगीत गूँज रहा है!', lineEn: 'Music echoes in the breeze of Agra!' },
+      { name: 'अमन (ताज गाइड)', role: 'guide', x: 3750, minX: 3600, maxX: 3950, skin: '#e0ac69', shirt: '#0d9488', pants: '#134e4a', headGear: 'hair_spiky', lineHi: 'ताजमहल दुनिया के सात अजूबों में सबसे ख़ास है!', lineEn: 'Taj Mahal is the jewel of the Seven Wonders!' },
+      { name: 'सारा (विदेशी टूरिस्ट)', role: 'tourist2', x: 4050, minX: 3880, maxX: 4250, skin: '#ffdbac', shirt: '#f97316', pants: '#1e293b', headGear: 'hair_long', lineHi: 'ताजमहल सच में स्वर्ग जैसा सुंदर है!', lineEn: 'Taj Mahal is truly as beautiful as heaven!' },
+      { name: 'विजय (पेंटर)', role: 'painter', x: 4320, minX: 4180, maxX: 4480, skin: '#d99b66', shirt: '#4f46e5', pants: '#1e1b4b', headGear: 'cap', lineHi: 'मैं ताजमहल की खूबसूरत पेंटिंग बना रहा हूँ!', lineEn: 'I am painting the beautiful Taj Mahal!' },
+      { name: 'गार्ड बहादुर', role: 'guard', x: 4550, minX: 4420, maxX: 4680, skin: '#c68642', shirt: '#1e3a8a', pants: '#172554', headGear: 'cap', lineHi: 'ताजमहल परिसर में आपका स्वागत है!', lineEn: 'Welcome to the Taj Mahal complex!' },
+      { name: 'छोटू (गुब्बारे वाला)', role: 'balloon', x: 220, minX: 120, maxX: 360, skin: '#e0ac69', shirt: '#eab308', pants: '#713f12', headGear: 'hair_spiky', lineHi: 'रंग-बिरंगे गुब्बारे ले लो!', lineEn: 'Buy colorful balloons!' }
+    ];
+
+    const npcs = npcConfigs.map((cfg, i) => ({
+      ...cfg,
+      y: 0,
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: 0.7 + (i % 4) * 0.25,
+      walkCycle: i * 1.3,
+      pauseTimer: 0,
+      bubbleTimer: (i * 70) % 300
+    }));
+
+    // Floating Particles (Coins, Hearts, Music Notes)
+    let particles = [];
+    function spawnParticles(x, y, emoji, count = 6) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 40,
+          y: y - 40 - Math.random() * 30,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -1.8 - Math.random() * 2,
+          emoji,
+          life: 65
+        });
+      }
+    }
+
+    // ==========================================
+    // 5. INPUT HANDLING (TOUCH JOYSTICK + KEYBOARD)
+    // ==========================================
+    const keys = { left: false, right: false };
+    let joyX = 0;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') triggerJump();
+      if (e.key === 'Enter' || e.key === 'e') triggerInteract();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+    });
+
+    const joyBase = document.getElementById('joystickBase');
+    const joyStick = document.getElementById('joystickStick');
+    let draggingJoy = false;
+
+    function handleJoyMove(clientX) {
+      const rect = joyBase.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const maxDist = 36;
+      let dx = clientX - centerX;
+      dx = Math.max(-maxDist, Math.min(maxDist, dx));
+      joyStick.style.left = (31 + dx) + 'px';
+      joyX = dx / maxDist;
+    }
+
+    joyBase.addEventListener('touchstart', (e) => {
+      initAudio();
+      draggingJoy = true;
+      handleJoyMove(e.touches[0].clientX);
+    }, { passive: true });
+
+    joyBase.addEventListener('touchmove', (e) => {
+      if (!draggingJoy) return;
+      handleJoyMove(e.touches[0].clientX);
+    }, { passive: true });
+
+    joyBase.addEventListener('touchend', () => {
+      draggingJoy = false;
+      joyX = 0;
+      joyStick.style.left = '31px';
+    });
+
+    joyBase.addEventListener('mousedown', (e) => {
+      initAudio();
+      draggingJoy = true;
+      handleJoyMove(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (draggingJoy) handleJoyMove(e.clientX);
+    });
+    window.addEventListener('mouseup', () => {
+      if (draggingJoy) {
+        draggingJoy = false;
+        joyX = 0;
+        joyStick.style.left = '31px';
+      }
+    });
+
+    function triggerJump() {
+      initAudio();
+      if (!player.isJumping) {
+        player.vy = -13.5;
+        player.isJumping = true;
+        playJumpSound();
+      }
+    }
+
+    function triggerDance() {
+      initAudio();
+      player.danceTimer = 90;
+      spawnParticles(player.x, player.y, '🎵', 5);
+      showToast('वाह! क्या फ़िल्मी डांस है! 🕺', 'Awesome filmy dance moves! 🕺');
+    }
+
+    function triggerInteract() {
+      initAudio();
+      // 1. Check nearby Work Station
+      let nearStation = null;
+      let minDist = 110;
+      for (const st of stations) {
+        const d = Math.abs(player.x - st.x);
+        if (d < minDist) {
+          minDist = d;
+          nearStation = st;
+        }
+      }
+
+      if (nearStation) {
+        if (state.energy < nearStation.energyCost) {
+          showToast('थकान हो गई है! 🛍️ दुकान से चाय-समोसा खाकर एनर्जी बढ़ाएँ।', 'Too tired! Eat snacks from the Shop to restore energy.');
+          return;
+        }
+        state.money += nearStation.reward;
+        state.energy = Math.max(0, state.energy - nearStation.energyCost);
+        state.tasksDone += 1;
+        playCoinSound();
+        spawnParticles(player.x, player.y, '💰', 8);
+        saveGame();
+        showToast(nearStation.msgHi, nearStation.msgEn);
+        return;
+      }
+
+      // 2. Check nearby NPC
+      let nearNpc = null;
+      let npcDist = 95;
+      for (const npc of npcs) {
+        const d = Math.abs(player.x - npc.x);
+        if (d < npcDist) {
+          npcDist = d;
+          nearNpc = npc;
+        }
+      }
+
+      if (nearNpc) {
+        nearNpc.bubbleTimer = 180;
+        spawnParticles(nearNpc.x, nearNpc.y, '💬', 3);
+        showToast(`${nearNpc.name}: "${nearNpc.lineHi}"`, `${nearNpc.name}: "${nearNpc.lineEn}"`);
+        return;
+      }
+
+      showToast('किसी काम के स्टॉल या व्यक्ति के पास जाकर बटन दबाएँ!', 'Walk near a work stall or character and press Work/Talk!');
+    }
+
+    document.getElementById('btnJump').addEventListener('click', triggerJump);
+    document.getElementById('btnDance').addEventListener('click', triggerDance);
+    document.getElementById('btnWork').addEventListener('click', triggerInteract);
+
+    function teleportTo(targetX) {
+      initAudio();
+      player.x = targetX;
+      player.y = 0;
+      player.vy = 0;
+      playJumpSound();
+      if (targetX < 1400) showToast('नई दिल्ली: इंडिया गेट पर पहुँच गए!', 'Arrived at New Delhi: India Gate!');
+      else if (targetX < 3100) showToast('पुरानी दिल्ली: लाल क़िला बाज़ार में स्वागत है!', 'Welcome to Old Delhi: Red Fort Bazaar!');
+      else showToast('आगरा: दुनिया के अजूबे ताजमहल पर पहुँच गए!', 'Arrived at Agra: The Taj Mahal!');
+    }
+
+    // ==========================================
+    // 6. CANVAS SETUP & RICH CARTOON RENDERING
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, groundY = 0, cameraX = 0;
+
+    function resizeCanvas() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      groundY = Math.floor(H * GROUND_RATIO);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function updateHUD() {
+      document.getElementById('moneyVal').textContent = state.money;
+      document.getElementById('energyVal').textContent = state.energy;
+
+      const zoneEl = document.getElementById('zoneVal');
+      if (player.x < 1450) {
+        zoneEl.textContent = lang === 'hi' ? 'नई दिल्ली - इंडिया गेट' : 'New Delhi - India Gate';
+      } else if (player.x < 3150) {
+        zoneEl.textContent = lang === 'hi' ? 'दिल्ली बाज़ार व स्टूडियो' : 'Delhi Bazaar & Studio';
+      } else {
+        zoneEl.textContent = lang === 'hi' ? 'आगरा - ताजमहल' : 'Agra - Taj Mahal';
+      }
+
+      document.getElementById('workLabel').textContent = lang === 'hi' ? 'काम / बात करें' : 'Work / Talk';
+      document.getElementById('jumpLabel').textContent = lang === 'hi' ? 'कूदें' : 'Jump';
+      document.getElementById('danceLabel').textContent = lang === 'hi' ? 'डांस' : 'Dance';
+      document.getElementById('btnShop').textContent = lang === 'hi' ? '🛍️ दुकान / APK' : '🛍️ Shop / APK';
+    }
+
+    // Draw Articulated Cartoon Human (Head, Hair/Turban, Eyes, Smile, Torso, Swinging Arms & Legs, Shoes)
+    function drawCartoonHuman(x, y, options) {
+      const {
+        dir = 1,
+        walkCycle = 0,
+        skin = '#f1c27d',
+        shirt = '#2563eb',
+        pants = '#1e293b',
+        headGear = 'hair_spiky',
+        isPlayer = false,
+        outfit = 'casual',
+        dancing = false,
+        label = '',
+        bubble = ''
+      } = options;
+
+      let actualShirt = shirt;
+      let actualPants = pants;
+      let actualHead = headGear;
+      let hasSunglasses = false;
+
+      if (isPlayer) {
+        if (outfit === 'hero') {
+          actualShirt = '#dc2626';
+          actualPants = '#0f172a';
+          hasSunglasses = true;
+        } else if (outfit === 'royal') {
+          actualShirt = '#f59e0b';
+          actualPants = '#fef3c7';
+          actualHead = 'turban';
+        }
+      }
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Ground Shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bounce = dancing ? Math.abs(Math.sin(walkCycle * 2)) * 10 : Math.abs(Math.sin(walkCycle)) * 3.5;
+      const swing = dancing ? Math.sin(walkCycle * 2.5) * 0.85 : Math.sin(walkCycle) * 0.55;
+
+      ctx.translate(0, -bounce);
+
+      // Back Arm
+      ctx.save();
+      ctx.translate(0, -54);
+      ctx.rotate(-swing);
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 22);
+      ctx.stroke();
+      ctx.restore();
+
+      // Back Leg & Shoe
+      ctx.save();
+      ctx.translate(0, -30);
+      ctx.rotate(-swing * 0.9);
+      ctx.strokeStyle = actualPants;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 26);
+      ctx.stroke();
+      // Shoe
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-4 + dir * 2, 23, 12, 6, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // Front Leg & Shoe
+      ctx.save();
+      ctx.translate(0, -30);
+      ctx.rotate(swing * 0.9);
+      ctx.strokeStyle = actualPants;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 26);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-4 + dir * 2, 23, 12, 6, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // Torso (Rounded Cartoon Shirt / Kurta)
+      ctx.fillStyle = actualShirt;
+      ctx.beginPath();
+      ctx.roundRect(-13, -60, 26, 33, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Kurta / Jacket Center Collar Detail
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dir * 3, -58);
+      ctx.lineTo(dir * 3, -42);
+      ctx.stroke();
+
+      // Front Arm
+      ctx.save();
+      ctx.translate(0, -54);
+      ctx.rotate(dancing ? -1.4 + Math.sin(walkCycle * 3) * 0.5 : swing);
+      ctx.strokeStyle = actualShirt;
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 14);
+      ctx.stroke();
+      // Hand
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.lineTo(0, 23);
+      ctx.stroke();
+      ctx.restore();
+
+      // Head (Cartoon Rounded Face)
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(0, -76, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Eyes / Sunglasses
+      if (hasSunglasses) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(dir > 0 ? -2 : -13, -81, 15, 6, 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(dir * 6, -78, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(dir * 7, -78, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Smiling Mouth
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(dir * 6, -71, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      // Headgear / Hair Styles
+      if (actualHead === 'turban') {
+        ctx.fillStyle = isPlayer ? '#ea580c' : '#dc2626';
+        ctx.beginPath();
+        ctx.ellipse(0, -88, 18, 9, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -92, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (actualHead === 'cap') {
+        ctx.fillStyle = '#1d4ed8';
+        ctx.beginPath();
+        ctx.arc(0, -82, 16, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(dir > 0 ? 0 : -22, -83, 22, 4);
+      } else if (actualHead === 'hair_long') {
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath();
+        ctx.arc(0, -80, 17, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.fill();
+        ctx.fillRect(-dir * 14 - 4, -80, 9, 26);
+      } else {
+        // Styled Spiky Cartoon Hair
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, -81, 16.5, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Name Tag above character
+      if (label) {
+        ctx.font = 'bold 11px sans-serif';
+        const tw = ctx.measureText(label).width + 12;
+        ctx.fillStyle = isPlayer ? '#2563eb' : 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        ctx.roundRect(x - tw / 2, y - 116 - bounce, tw, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = isPlayer ? '#ffffff' : '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y - 103 - bounce);
+      }
+
+      // Speech Bubble if active
+      if (bubble) {
+        ctx.font = 'bold 12px sans-serif';
+        const bw = ctx.measureText(bubble).width + 18;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - bw / 2, y - 148 - bounce, bw, 26, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.fillText(bubble, x, y - 131 - bounce);
+      }
+    }
+
+    // ==========================================
+    // 7. LANDMARK BACKGROUNDS (DELHI, RED FORT, TAJ MAHAL)
+    // ==========================================
+    function drawBackground() {
+      // Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(0.65, '#bae6fd');
+      skyGrad.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, groundY);
+
+      // Sun
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(W - 90, 95, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Parallax Clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let i = 0; i < 14; i++) {
+        const cx = ((i * 420 - cameraX * 0.25) % (W + 400));
+        const drawX = cx < -150 ? cx + W + 400 : cx;
+        const cy = 75 + (i % 3) * 38;
+        ctx.beginPath();
+        ctx.arc(drawX, cy, 24, 0, Math.PI * 2);
+        ctx.arc(drawX + 22, cy - 6, 28, 0, Math.PI * 2);
+        ctx.arc(drawX + 46, cy, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+
+      // --- ZONE 1: NEW DELHI - INDIA GATE (x: 450 to 900) ---
+      drawIndiaGate(680, groundY);
+
+      // --- ZONE 2: OLD DELHI - RED FORT & BAZAAR (x: 1650 to 2650) ---
+      drawRedFort(2120, groundY);
+
+      // --- ZONE 3: AGRA - TAJ MAHAL (x: 3500 to 4400) ---
+      drawTajMahal(3950, groundY);
+
+      // Trees & Street Lamps across the boulevard
+      for (let tx = 150; tx < WORLD_WIDTH; tx += 340) {
+        if (Math.abs(tx - 680) < 180 || Math.abs(tx - 3950) < 280) continue;
+        drawTree(tx, groundY);
+      }
+
+      // Work & Interaction Stalls
+      for (const st of stations) {
+        drawStall(st);
+      }
+
+      // Ground & Boulevard Road
+      ctx.fillStyle = '#86efac';
+      ctx.fillRect(0, groundY, WORLD_WIDTH, H - groundY);
+
+      // Sandstone / Marble Path
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, groundY, WORLD_WIDTH, 34);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, groundY + 34, WORLD_WIDTH, 8);
+
+      // Taj Mahal Reflecting Pool
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(3650, groundY + 6, 600, 18);
+
+      ctx.restore();
+    }
+
+    function drawIndiaGate(cx, gy) {
+      ctx.save();
+      ctx.translate(cx, gy);
+
+      // Base Platform
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-130, -24, 260, 24);
+
+      // Main Sandstone Structure
+      const grad = ctx.createLinearGradient(0, -260, 0, 0);
+      grad.addColorStop(0, '#f59e0b');
+      grad.addColorStop(1, '#b45309');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-105, -245, 210, 221);
+
+      // Top Cornice / Crown
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(-115, -262, 230, 20);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-85, -280, 170, 18);
+
+      // Central Grand Arch Cutout
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(0, -115, 46, Math.PI, 0);
+      ctx.lineTo(46, -24);
+      ctx.lineTo(-46, -24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Amar Jawan Jyoti Flame
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-14, -40, 28, 16);
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(0, -48 + Math.sin(Date.now() * 0.01) * 2, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Signboard
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-65, -232, 130, 22);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('INDIA GATE • नई दिल्ली', 0, -217);
+
+      ctx.restore();
+    }
+
+    function drawRedFort(cx, gy) {
+      ctx.save();
+      ctx.translate(cx, gy);
+
+      // Red Sandstone Wall
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(-240, -170, 480, 170);
+
+      // Battlements
+      for (let bx = -240; bx < 240; bx += 24) {
+        ctx.beginPath();
+        ctx.arc(bx + 12, -170, 10, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // Lahori Gate Center Tower
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(-70, -230, 140, 230);
+
+      // White Marble Domes (Chhatris)
+      ctx.fillStyle = '#ffffff';
+      [-45, 0, 45].forEach((dx) => {
+        ctx.beginPath();
+        ctx.arc(dx, -235, 16, Math.PI, 0);
+        ctx.fill();
+      });
+
+      // Indian Flag on Top
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -250);
+      ctx.lineTo(0, -295);
+      ctx.stroke();
+      ctx.fillStyle = '#f97316'; ctx.fillRect(0, -295, 32, 7);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, -288, 32, 7);
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(0, -281, 32, 7);
+
+      // Arch Entrance
+      ctx.fillStyle = '#450a0a';
+      ctx.beginPath();
+      ctx.arc(0, -65, 34, Math.PI, 0);
+      ctx.lineTo(34, 0);
+      ctx.lineTo(-34, 0);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawTajMahal(cx, gy) {
+      ctx.save();
+      ctx.translate(cx, gy);
+
+      // White Marble Plinth
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-260, -26, 520, 26);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(-260, -26, 520, 26);
+
+      // 4 Minarets
+      [-230, -155, 155, 230].forEach((mx, idx) => {
+        const h = idx === 0 || idx === 3 ? 210 : 185;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(mx - 10, -26 - h, 20, h);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(mx - 10, -26 - h, 20, h);
+        // Minaret Dome
+        ctx.beginPath();
+        ctx.arc(mx, -26 - h, 12, Math.PI, 0);
+        ctx.fill();
+      });
+
+      // Main Mausoleum Body
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-125, -185, 250, 159);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(-125, -185, 250, 159);
+
+      // Grand Onion Dome
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, -205, 62, Math.PI * 0.88, Math.PI * 2.12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden Kalash Spire
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -267);
+      ctx.lineTo(0, -295);
+      ctx.stroke();
+
+      // Side Domes
+      [-78, 78].forEach((sx) => {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.arc(sx, -188, 24, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Central Grand Pishtaq Arch
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(0, -95, 38, Math.PI, 0);
+      ctx.lineTo(38, -26);
+      ctx.lineTo(-38, -26);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawTree(tx, gy) {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(tx - 6, gy - 65, 12, 65);
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(tx, gy - 82, 30, 0, Math.PI * 2);
+      ctx.arc(tx - 20, gy - 68, 22, 0, Math.PI * 2);
+      ctx.arc(tx + 20, gy - 68, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawStall(st) {
+      const isNear = Math.abs(player.x - st.x) < 110;
+      ctx.save();
+      ctx.translate(st.x, groundY);
+
+      // Booth Counter
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = isNear ? '#16a34a' : '#2563eb';
+      ctx.lineWidth = isNear ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(-48, -62, 96, 62, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Canopy Roof
+      ctx.fillStyle = isNear ? '#16a34a' : '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(-55, -82, 110, 22, 8);
+      ctx.fill();
+
+      // Icon & Reward Tag
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(st.icon, 0, -32);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(`+₹${st.reward}`, 0, -10);
+
+      if (isNear) {
+        ctx.fillStyle = '#15803d';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(lang === 'hi' ? '▼ काम करने के लिए बटन दबाएँ' : '▼ Press Work Button', 0, -92);
+      }
+
+      ctx.restore();
+    }
+
+    // ==========================================
+    // 8. MAIN GAME LOOP
+    // ==========================================
+    let stepSoundTimer = 0;
+
+    function update() {
+      // Player horizontal movement
+      let move = 0;
+      if (keys.left) move -= 1;
+      if (keys.right) move += 1;
+      if (Math.abs(joyX) > 0.12) move = joyX;
+
+      player.vx = move * 5.4;
+      player.x += player.vx;
+      player.x = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x));
+
+      if (Math.abs(player.vx) > 0.3) {
+        player.dir = player.vx > 0 ? 1 : -1;
+        player.walkCycle += 0.22;
+        stepSoundTimer++;
+        if (stepSoundTimer % 16 === 0 && !player.isJumping) playStepSound();
+      } else {
+        player.walkCycle = 0;
+      }
+
+      // Gravity & Jump
+      if (player.isJumping || player.y < 0) {
+        player.y += player.vy;
+        player.vy += 0.68;
+        if (player.y >= 0) {
+          player.y = 0;
+          player.vy = 0;
+          player.isJumping = false;
+        }
+      }
+
+      if (player.danceTimer > 0) {
+        player.danceTimer--;
+        player.walkCycle += 0.25;
+      }
+
+      // Update 16+ Cartoon NPCs
+      for (const npc of npcs) {
+        if (npc.bubbleTimer > 0) npc.bubbleTimer--;
+        if (npc.pauseTimer > 0) {
+          npc.pauseTimer--;
+          continue;
+        }
+        npc.x += npc.dir * npc.speed;
+        npc.walkCycle += 0.14;
+        if (npc.x <= npc.minX) {
+          npc.x = npc.minX;
+          npc.dir = 1;
+          npc.pauseTimer = 50;
+        } else if (npc.x >= npc.maxX) {
+          npc.x = npc.maxX;
+          npc.dir = -1;
+          npc.pauseTimer = 50;
+        }
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Smooth Camera Follow
+      const targetCam = player.x - W * 0.45;
+      cameraX += (Math.max(0, Math.min(WORLD_WIDTH - W, targetCam)) - cameraX) * 0.12;
+
+      updateHUD();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawBackground();
+
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+
+      // Draw all 16 Roaming Cartoon NPCs
+      for (const npc of npcs) {
+        if (npc.x < cameraX - 120 || npc.x > cameraX + W + 120) continue;
+        drawCartoonHuman(npc.x, groundY, {
+          dir: npc.dir,
+          walkCycle: npc.pauseTimer > 0 ? 0 : npc.walkCycle,
+          skin: npc.skin,
+          shirt: npc.shirt,
+          pants: npc.pants,
+          headGear: npc.headGear,
+          label: npc.name,
+          bubble: npc.bubbleTimer > 0 ? (lang === 'hi' ? npc.lineHi : npc.lineEn) : ''
+        });
+      }
+
+      // Draw Hero Player
+      drawCartoonHuman(player.x, groundY + player.y, {
+        dir: player.dir,
+        walkCycle: player.walkCycle,
+        skin: '#f1c27d',
+        shirt: '#2563eb',
+        pants: '#1e293b',
+        isPlayer: true,
+        outfit: state.outfit,
+        dancing: player.danceTimer > 0,
+        label: lang === 'hi' ? 'अक्षय (आप)' : 'Akshay (You)'
+      });
+
+      // Draw Floating Particles
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / 65);
+        ctx.fillText(p.emoji, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      updateHUD();
+      startAmbientMusic();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
